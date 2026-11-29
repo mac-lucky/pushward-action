@@ -130,6 +130,46 @@ The run id, attempt and job id come from GitHub and your workflow, so they are s
 
 Create the widget once, from the app or with `command: widget create --template gauge --min 0 --max 100 --unit %`.
 
+## A nightly run on the Home Screen
+
+A status widget can show one mark per job. Let a last job wait for the others and write all the marks at once; it is the only writer, so two jobs never overwrite each other's mark:
+
+```yaml
+jobs:
+  backup:
+    # ...
+  e2e:
+    # ...
+  audit:
+    # ...
+
+  report:
+    needs: [backup, e2e, audit]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: mac-lucky/pushward-action@v1
+        with:
+          token: ${{ secrets.PUSHWARD_TOKEN }}
+          slug: nightly
+          command: >-
+            widget update
+            --severity ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')) && 'critical' || 'success' }}
+            --check backup=${{ needs.backup.result == 'success' && 'success' || 'critical' }}
+            --check e2e=${{ needs.e2e.result == 'success' && 'success' || 'critical' }}
+            --check audit=${{ needs.audit.result == 'success' && 'success' || 'critical' }}
+```
+
+Anything but success counts as critical here, a cancelled or skipped job too. Loosen that for a job that is skipped on purpose. The results come from GitHub, so they are safe in `command`. `--check` replaces the stored checks, so list every job each time.
+
+Create the widget once with a `--stale-after` a bit over a day. If the workflow doesn't run one night, the widget shows up as stale instead of keeping last night's green:
+
+```sh
+pushward widget create nightly --template status --label Nightly --severity success --stale-after 26h
+```
+
+The marks need PushWard 1.34.0 on iOS or 1.8.0 on Android, and `--check` came in pushward-cli 1.17.0, so `@v1` or `@v1.17.0` and later. Older apps draw the label and the severity, which every run sends as well.
+
 ## Send an email
 
 ```yaml
