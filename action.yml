@@ -116,5 +116,5 @@ outputs:
 
 runs:
   using: docker
-  image: 'docker://ghcr.io/mac-lucky/pushward-cli:1.21.0@sha256:cb5722011bc95a3b924a6413fbff1f1161d2dd39cd0fceab37f955559c7c4682'
+  image: 'docker://ghcr.io/mac-lucky/pushward-cli:1.22.0@sha256:586fd6de63290fb2768b7bea6ed9f41b536b960b594a7cb28b23783de37a8dfd'
   args: [gha]
